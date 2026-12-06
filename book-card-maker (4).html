@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book card maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f2;--fg:#1d1d1b;--line:#d9d6cf}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1a;--fg:#eeece6;--line:#3a3935}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+.wrap{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:28px;padding:24px;max-width:1300px;margin:auto}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+h1{font:600 22px Fraunces,Georgia,serif;margin:0 0 4px}
+p.hint{margin:0 0 16px;opacity:.7;font-size:13px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:13px}
+input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
+textarea{min-height:110px;resize:vertical}
+input[type=color]{padding:2px;height:38px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{padding:9px 14px;border:1px solid var(--fg);background:var(--fg);color:var(--bg);border-radius:6px;font:inherit;font-weight:600;cursor:pointer;margin:10px 8px 0 0}
+button.alt{background:transparent;color:var(--fg)}
+#cards{display:flex;flex-wrap:wrap;gap:16px;align-content:flex-start}
+.c{width:230px}
+.c canvas{width:100%;display:block;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.c button{margin:6px 0 0;padding:5px 10px;font-size:12px}
+:focus-visible{outline:3px solid #4a7dff;outline-offset:2px}
+</style></head>
+<body><div class="wrap">
+<div>
+<h1>Book card maker</h1>
+<p class="hint">Fill in, check the previews, download PNGs (1080×1350) and upload them to TikTok as a photo carousel.</p>
+<label for="title">Book title</label><input id="title" value="Win You Over">
+<label for="author">Author</label><input id="author" value="C.S. Autumn">
+<div class="row">
+<div><label for="rating">Star rating (0–5, halves ok)</label><input id="rating" type="number" min="0" max="5" step="0.5" value="4.5"></div>
+<div><label for="handle">Your handle</label><input id="handle" value="@bookstarred"></div>
+</div>
+<label for="file">Book cover image (choose a file, or copy an image and press Ctrl/Cmd+V)</label><input id="file" type="file" accept="image/*">
+<div id="pbox" contenteditable="true" role="textbox" aria-label="Paste cover image here" style="margin-top:8px;padding:14px;border:2px dashed var(--line);border-radius:6px;text-align:center;min-height:52px;font-size:13px">Click or tap here, then paste the cover image</div>
+<button class="alt" id="pbtn" type="button">Paste cover from clipboard</button>
+<button class="alt" id="auto" type="button">Pick colours from cover</button>
+<div class="row">
+<div><label for="bg">Background</label><input id="bg" type="color" value="#1d1a2e"></div>
+<div><label for="ac">Accent</label><input id="ac" type="color" value="#f2a65a"></div>
+</div>
+<label for="tropes">Tropes (one per line, or separate with commas)</label>
+<textarea id="tropes" style="min-height:80px">enemies to lovers, grumpy / sunshine, forced proximity, slow burn, found family</textarea>
+<label for="review">Your review (blank line = new card)</label>
+<textarea id="review">Write your first review card here. Keep it to a few sentences so it stays readable on a phone.
+
+Start a new paragraph after a blank line and it becomes the next card.</textarea>
+<label for="quotes">Quotes (one per line, add " — p. 42" to credit a page)</label>
+<textarea id="quotes">Put a favourite quote here — p. 42</textarea>
+<label for="ttl">Post title (fills in automatically; edit it if you like)</label><input id="ttl">
+<button class="alt" id="ctitle" type="button">Copy title</button>
+<label for="tags">Hashtags</label><input id="tags" value="#mmromance #mmromancebooks #mmromancereads #bookrecs #romancebookrecs #BookTok #fyp">
+<label for="cap">Caption (fills in automatically; edit it if you like)</label><textarea id="cap" style="min-height:130px"></textarea>
+<button class="alt" id="copy" type="button">Copy caption</button><button class="alt" id="regen" type="button">Regenerate title &amp; caption</button>
+<div><button id="share" type="button">Share to TikTok</button>
+<button class="alt" id="hold" type="button">Press &amp; hold to save</button></div>
+<button class="alt" id="all" type="button">Download ticked cards</button>
+</div>
+<div id="cards" aria-live="polite"></div>
+<div id="holdwrap" hidden style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px">
+<h2 style="font:600 18px Fraunces,Georgia,serif;margin:0 0 4px">Save your cards</h2>
+<p class="hint">Press and hold a picture, then tap <b>Save to Photos</b> (or <b>Add to Photos</b>). Do this for each card, then add them to TikTok in order.</p>
+<div id="holdbox" style="display:flex;flex-wrap:wrap;gap:16px"></div>
+<button class="alt" id="holdclose" type="button">Close</button></div>
+</div>
+<script>
+const W=1080,H=1350,SERIF='Fraunces, Georgia, serif',$=id=>document.getElementById(id);
+let cover=null;
+const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
+function wrap(ctx,t,w){const o=[];t.split('\n').forEach(p=>{let l='';p.split(/\s+/).forEach(x=>{const s=l?l+' '+x:x;if(ctx.measureText(s).width>w&&l){o.push(l);l=x}else l=s});o.push(l)});return o}
+function fit(ctx,t,font,w,h,max,min,lh){let s=max;for(;s>min;s-=2){ctx.font=font(s);if(wrap(ctx,t,w).length*s*lh<=h)break}ctx.font=font(s);return{s,lines:wrap(ctx,t,w)}}
+function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*.42:r;ctx[i?'lineTo':'moveTo'](cx+Math.cos(a)*d,cy+Math.sin(a)*d)}ctx.closePath()}
+function stars(ctx,cx,cy,r,rating,col){const gap=r*2.5,x0=cx-gap*2;for(let i=0;i<5;i++){const x=x0+i*gap,f=Math.max(0,Math.min(1,rating-i));ctx.lineWidth=4;ctx.strokeStyle=col;star(ctx,x,cy,r);ctx.stroke();if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-r,cy-r,r*2*f,r*2);ctx.clip();star(ctx,x,cy,r);ctx.fillStyle=col;ctx.fill();ctx.restore()}}}
+function frame(ctx,ink,i,n,bg,ac){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ctx.fillStyle=ac;ctx.beginPath();ctx.moveTo(96,0);ctx.lineTo(180,0);ctx.lineTo(180,210);ctx.lineTo(138,168);ctx.lineTo(96,210);ctx.closePath();ctx.fill();
+ctx.fillStyle=ink;ctx.globalAlpha=.7;ctx.textBaseline='alphabetic';ctx.font=`italic 500 30px ${SERIF}`;ctx.textAlign='left';ctx.fillText($('handle').value,120,1290);ctx.textAlign='right';ctx.fillText(`${i+1} / ${n}`,W-120,1290);ctx.globalAlpha=1}
+function head(ctx,label,txt,ac){ctx.textAlign='left';ctx.fillStyle=txt;ctx.globalAlpha=1;ctx.font=`700 56px ${SERIF}`;ctx.fillText(label,230,128);stars(ctx,828,108,22,+$('rating').value||0,ac)}
+function draw(cv,card,i,n){const ctx=cv.getContext('2d'),o=opts[i]||{},bgc=o.bg||$('bg').value,ac=o.ac||$('ac').value,ink=inkFor(bgc),txt=o.color||ink,k=o.scale||1;frame(ctx,ink,i,n,bgc,ac);ctx.textAlign='left';
+if(card.type==='cover'){let bx=280,by=150,bw=520,bh=780;
+if(cover){const s=Math.min(bw/cover.width,bh/cover.height);bw=cover.width*s;bh=cover.height*s;bx=(W-bw)/2}
+ctx.fillStyle=ac;ctx.fillRect(bx+26,by+26,bw,bh);
+if(cover)ctx.drawImage(cover,bx,by,bw,bh);else{ctx.fillStyle=ink;ctx.globalAlpha=.15;ctx.fillRect(bx,by,bw,bh);ctx.globalAlpha=.7;ctx.textAlign='center';ctx.font=`500 36px ${SERIF}`;ctx.fillText('Add a cover image',W/2,by+bh/2);ctx.globalAlpha=1}
+stars(ctx,W/2,by+bh+90,40,+$('rating').value||0,ac);
+ctx.textAlign='center';ctx.fillStyle=txt;const tf=s=>`700 ${s}px ${SERIF}`;let t=fit(ctx,$('title').value,tf,860,130,60,34,1.1);if(k!==1){const s=Math.round(t.s*k);ctx.font=tf(s);t={s,lines:wrap(ctx,$('title').value,860)}}
+t.lines.slice(0,3).forEach((l,k)=>ctx.fillText(l,W/2,by+bh+190+k*t.s*1.1));
+ctx.font=`italic 500 ${Math.round(36*k)}px ${SERIF}`;ctx.globalAlpha=.85;ctx.fillText($('author').value,W/2,by+bh+190+Math.min(2,t.lines.length)*t.s*1.1+30*k);ctx.globalAlpha=1;return}
+if(card.type==='tropes'){head(ctx,'Tropes',txt,ac);
+const lay=s=>{ctx.font=`500 ${s}px ${SERIF}`;const px=Math.round(s*.55),py=Math.round(s*.3),g=Math.round(s*.3);let x=0,y=0;const r=[];card.items.forEach(t=>{const w=ctx.measureText(t).width+px*2,h=s+py*2;if(x&&x+w>840){x=0;y+=h+g}r.push({t,x,y,w,h});x+=w+g});const l=r[r.length-1];return{r,px,bottom:l?l.y+l.h:0}};
+let sz=64,L=lay(sz);while(sz>26&&L.bottom>820){sz-=2;L=lay(sz)}
+if(k!==1){sz=Math.round(sz*k);L=lay(sz)}
+ctx.font=`500 ${sz}px ${SERIF}`;ctx.textAlign='left';ctx.textBaseline='middle';
+L.r.forEach(p=>{ctx.fillStyle=ac;ctx.beginPath();ctx.roundRect(120+p.x,320+p.y,p.w,p.h,p.h/2);ctx.fill();ctx.fillStyle=o.color||bgc;ctx.fillText(p.t,120+p.x+L.px,320+p.y+p.h/2+2)});ctx.textBaseline='alphabetic';return}
+head(ctx,card.type==='quote'?'From the book':'My review',txt,ac);
+if(card.type==='quote'){ctx.fillStyle=ac;ctx.font=`700 360px ${SERIF}`;ctx.fillText('\u201C',110,500)}
+const top=card.type==='quote'?470:320,bot=card.src?1120:1170;
+ctx.fillStyle=txt;const bf=s=>`${card.type==='quote'?'italic 500':'500'} ${s}px ${SERIF}`;let t=fit(ctx,card.text,bf,840,bot-top,card.type==='quote'?66:62,30,1.38);if(k!==1){const s=Math.round(t.s*k);ctx.font=bf(s);t={s,lines:wrap(ctx,card.text,840)}}
+t.lines.forEach((l,k)=>ctx.fillText(l,120,top+t.s+k*t.s*1.38));
+if(card.src){ctx.fillStyle=ac;ctx.font=`700 36px ${SERIF}`;ctx.fillText(card.src,120,1190)}}
+function cards(){const c=[{type:'cover'}];const tr=$('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(tr.length)c.push({type:'tropes',items:tr});
+$('review').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).forEach(t=>c.push({type:'review',text:t}));
+$('quotes').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const k=l.lastIndexOf(' \u2014 ');c.push(k>0?{type:'quote',text:l.slice(0,k),src:l.slice(k+3)}:{type:'quote',text:l})});return c}
+function slug(){return($('title').value||'book').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function save(cv,n){cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${slug()}-${n}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})}
+function render(){const box=$('cards'),list=cards();box.innerHTML='';list.forEach((card,i)=>{const d=document.createElement('div');d.className='c';const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.setAttribute('role','img');cv.setAttribute('aria-label',`Card ${i+1}`);draw(cv,card,i,list.length);const b=document.createElement('button');b.className='alt';b.textContent=`Download card ${i+1}`;b.onclick=()=>save(cv,i+1);
+const lb=document.createElement('label');lb.style.cssText='display:flex;gap:6px;align-items:center;margin:8px 0 0;font-weight:500';const ck=document.createElement('input');ck.type='checkbox';ck.className='pick';ck.style.width='auto';ck.checked=sel[i]!==false;ck.onchange=()=>{sel[i]=ck.checked};lb.append(ck,`Include card ${i+1}`);
+const o=opts[i]||(opts[i]={scale:1,color:null});
+const ct=document.createElement('div');ct.style.cssText='display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px';
+const sz=document.createElement('input');sz.type='range';sz.min=50;sz.max=160;sz.step=5;sz.value=Math.round(o.scale*100);sz.style.cssText='flex:1;min-width:0;width:auto;padding:0';sz.setAttribute('aria-label',`Card ${i+1} text size`);
+const co=document.createElement('input');co.type='color';const eff=()=>inkFor(o.bg||$('bg').value);co.value=o.color||eff();co.style.cssText='width:36px;height:28px;padding:1px;flex:none';co.setAttribute('aria-label',`Card ${i+1} text colour`);
+const rs=document.createElement('button');rs.type='button';rs.className='alt';rs.textContent='Reset';rs.style.cssText='margin:0;padding:3px 8px;font-size:12px';
+const redraw=()=>{draw(cv,card,i,list.length);mkFiles()};
+sz.oninput=()=>{o.scale=sz.value/100;redraw()};co.oninput=()=>{o.color=co.value;redraw()};const mk=(label,val,key)=>{const w=document.createElement('label');w.style.cssText='display:flex;gap:4px;align-items:center;margin:0;font-size:12px;font-weight:500';const c=document.createElement('input');c.type='color';c.value=val;c.style.cssText='width:36px;height:28px;padding:1px;flex:none';c.setAttribute('aria-label',`Card ${i+1} ${label} colour`);c.oninput=()=>{o[key]=c.value;if(key==='bg'&&!o.color)co.value=eff();redraw()};w.append(label,c);return[w,c]};
+const[bw,bc]=mk('Background',o.bg||$('bg').value,'bg'),[aw,ac2]=mk('Accent',o.ac||$('ac').value,'ac');
+rs.onclick=()=>{o.scale=1;o.color=o.bg=o.ac=null;sz.value=100;co.value=eff();bc.value=$('bg').value;ac2.value=$('ac').value;redraw()};
+ct.append('Size',sz,co,rs);
+const ct2=document.createElement('div');ct2.style.cssText='display:flex;gap:12px;align-items:center;margin-top:6px';ct2.append(bw,aw);
+d.append(cv,lb,ct,ct2,b);box.append(d)});
+mkFiles();gen()}
+let filesP=Promise.resolve([]),sel=[],opts=[];
+const inkFor=b=>lum(b)>.5?'#1d1d1b':'#f5f2ea';
+function mkFiles(){const cvs=[...$('cards').querySelectorAll('canvas')];filesP=Promise.all(cvs.map((cv,i)=>new Promise(r=>cv.toBlob(bl=>r(new File([bl],`${slug()}-${i+1}.png`,{type:'image/png'})))))).catch(()=>[])}
+const picked=()=>[...document.querySelectorAll('.pick')].map((c,i)=>c.checked?i:-1).filter(i=>i>=0);
+$('share').onclick=async()=>{const all=await filesP,files=picked().map(i=>all[i]).filter(Boolean);
+if(!files.length){alert('Tick at least one card to share.');return}
+if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')alert('Sharing was blocked. Use Download all cards, then add them in TikTok.')}}
+else alert('This browser can\u2019t share images from a page. Open the file on your phone in Chrome or Safari, or use Download all cards and upload them in TikTok.')};
+function hsl(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12,v=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return`#${f(0)}${f(8)}${f(4)}`}
+function auto(){if(!cover)return;const c=document.createElement('canvas');c.width=48;c.height=72;const x=c.getContext('2d');x.drawImage(cover,0,0,48,72);const d=x.getImageData(0,0,48,72).data,w=new Array(12).fill(0);
+for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*mx-1-0)||1);if(mx===mn||L<.12||L>.9)continue;let h=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;h=(h*60+360)%360;w[Math.floor(h/30)%12]+=(mx-mn)}
+const k=w.indexOf(Math.max(...w)),h=k*30+15;$('bg').value=hsl(h,35,13);$('ac').value=hsl(h,75,62);render()}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{cover=im;auto()};im.src=URL.createObjectURL(f)};
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();const im=new Image();im.onload=()=>{cover=im;auto()};im.src=URL.createObjectURL(it.getAsFile())});
+$('pbox').addEventListener('input',()=>{$('pbox').innerHTML=''});
+$('pbtn').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith('image/'));if(t){const im=new Image();im.onload=()=>{cover=im;auto()};im.src=URL.createObjectURL(await it.getType(t));return}}alert('No image found on the clipboard. Copy the cover image first.')}catch(e){alert('Your browser blocked clipboard access. Click the dashed box and paste into it instead, or use Choose file.')}};
+function gen(){const r=+$('rating').value||0,tr=$('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean),t=$('ttl'),c=$('cap');
+if(!t.dataset.dirty)t.value=`${$('title').value} by ${$('author').value}: ${r} ${r===1?'star':'stars'}`;
+if(!c.dataset.dirty)c.value=`${tr.length?'Tropes: '+tr.join(', ')+'\n':''}${$('tags').value}`}
+$('cap').addEventListener('input',()=>{$('cap').dataset.dirty='1'});
+$('ttl').addEventListener('input',()=>{$('ttl').dataset.dirty='1'});
+$('regen').onclick=()=>{delete $('cap').dataset.dirty;delete $('ttl').dataset.dirty;gen()};
+const cp=async(btn,el,label)=>{try{await navigator.clipboard.writeText(el.value)}catch(e){el.select();document.execCommand('copy')}btn.textContent='Copied!';setTimeout(()=>btn.textContent=label,1500)};
+$('copy').onclick=()=>cp($('copy'),$('cap'),'Copy caption');
+$('ctitle').onclick=()=>cp($('ctitle'),$('ttl'),'Copy title');
+$('hold').onclick=()=>{const ids=picked();if(!ids.length){alert('Tick at least one card first.');return}
+const cvs=[...document.querySelectorAll('#cards canvas')],hb=$('holdbox');hb.innerHTML='';
+ids.forEach(i=>{const im=new Image();im.src=cvs[i].toDataURL('image/png');im.alt=`Card ${i+1}`;im.style.cssText='width:100%;max-width:300px;display:block;border-radius:4px';hb.append(im)});
+$('holdwrap').hidden=false;$('holdwrap').scrollIntoView({behavior:'smooth'})};
+$('holdclose').onclick=()=>{$('holdwrap').hidden=true};
+$('auto').onclick=auto;
+$('all').onclick=()=>picked().forEach((i,k)=>setTimeout(()=>save($('cards').querySelectorAll('canvas')[i],i+1),k*400));
+document.querySelectorAll('input:not(#file):not(#ttl),textarea:not(#cap)').forEach(e=>e.addEventListener('input',render));
+Promise.all(['700 40px Fraunces','500 40px Fraunces','italic 500 40px Fraunces'].map(f=>document.fonts.load(f).catch(()=>0))).then(render);render();
+</script></body></html>
