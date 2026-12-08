@@ -35,8 +35,9 @@ button.alt{background:transparent;color:var(--fg)}
 <label style="display:flex;gap:8px;align-items:center"><input id="ark" type="checkbox" style="width:auto"> ARC?</label>
 <div class="row">
 <div><label for="rating">Star rating (0–5, halves ok)</label><input id="rating" type="number" min="0" max="5" step="0.5" placeholder="e.g. 4.5"></div>
-<div><label for="handle">Your handle</label><input id="handle" value="@bookstarred"></div>
+<div><label for="handle">TikTok handle (on the cards)</label><input id="handle" value="@bookstarred"></div>
 </div>
+<label for="handleig">Instagram handle (on the reel)</label><input id="handleig" value="@book_starred">
 <label for="file">Book cover image (choose a file, or copy an image and press Ctrl/Cmd+V)</label><input id="file" type="file" accept="image/*">
 <div id="pbox" contenteditable="true" role="textbox" aria-label="Paste cover image here" style="margin-top:8px;padding:14px;border:2px dashed var(--line);border-radius:6px;text-align:center;min-height:52px;font-size:13px">Click or tap here, then paste the cover image</div>
 <button class="alt" id="pbtn" type="button">Paste cover from clipboard</button>
@@ -46,7 +47,7 @@ button.alt{background:transparent;color:var(--fg)}
 <div><label for="ac">Accent</label><input id="ac" type="color" value="#f2a65a"></div>
 </div>
 <label>Tropes (tick all that apply)</label>
-<div id="chips"><label class="chip"><input type="checkbox" class="tp" value="enemies to lovers"> enemies to lovers</label><label class="chip"><input type="checkbox" class="tp" value="friends to lovers"> friends to lovers</label><label class="chip"><input type="checkbox" class="tp" value="strangers to lovers"> strangers to lovers</label><label class="chip"><input type="checkbox" class="tp" value="grumpy / sunshine"> grumpy / sunshine</label><label class="chip"><input type="checkbox" class="tp" value="forced proximity"> forced proximity</label><label class="chip"><input type="checkbox" class="tp" value="slow burn"> slow burn</label><label class="chip"><input type="checkbox" class="tp" value="found family"> found family</label><label class="chip"><input type="checkbox" class="tp" value="gay-awakening"> gay-awakening</label><label class="chip"><input type="checkbox" class="tp" value="bi-awakening"> bi-awakening</label></div>
+<div id="chips"><label class="chip"><input type="checkbox" class="tp" value="enemies to lovers"> enemies to lovers</label><label class="chip"><input type="checkbox" class="tp" value="friends to lovers"> friends to lovers</label><label class="chip"><input type="checkbox" class="tp" value="strangers to lovers"> strangers to lovers</label><label class="chip"><input type="checkbox" class="tp" value="grumpy / sunshine"> grumpy / sunshine</label><label class="chip"><input type="checkbox" class="tp" value="forced proximity"> forced proximity</label><label class="chip"><input type="checkbox" class="tp" value="slow burn"> slow burn</label><label class="chip"><input type="checkbox" class="tp" value="found family"> found family</label><label class="chip"><input type="checkbox" class="tp" value="gay-awakening"> gay-awakening</label><label class="chip"><input type="checkbox" class="tp" value="bi-awakening"> bi-awakening</label><label class="chip"><input type="checkbox" class="tp" value="second chance"> second chance</label><label class="chip"><input type="checkbox" class="tp" value="fake dating"> fake dating</label><label class="chip"><input type="checkbox" class="tp" value="age-gap"> age-gap</label></div>
 <label for="tropes">Other tropes (optional; one per line, or separate with commas)</label>
 <textarea id="tropes" style="min-height:80px" placeholder="e.g. enemies to lovers, slow burn"></textarea>
 <label for="review">Your review (blank line = new card)</label>
@@ -56,11 +57,14 @@ button.alt{background:transparent;color:var(--fg)}
 <label for="ttl">Post title (fills in automatically; edit it if you like)</label><input id="ttl">
 <button class="alt" id="ctitle" type="button">Copy title</button>
 <label for="tags">Hashtags</label><input id="tags" value="#mmromance #mmromancebooks #mmromancereads #bookrecs #BookTok">
-<label for="cap">Caption (fills in automatically; edit it if you like)</label><textarea id="cap" style="min-height:130px"></textarea>
-<button class="alt" id="copy" type="button">Copy caption</button><button class="alt" id="regen" type="button">Regenerate title &amp; caption</button>
+<label for="cap">TikTok caption (fills in automatically; edit it if you like)</label><textarea id="cap" style="min-height:130px"></textarea>
+<button class="alt" id="copy" type="button">Copy TikTok caption</button><label for="igcap">Instagram caption (fills in automatically; edit it if you like)</label>
+<textarea id="igcap" style="min-height:130px"></textarea>
+<button class="alt" id="copyig" type="button">Copy Instagram caption</button>
+<button class="alt" id="regen" type="button">Regenerate title &amp; captions</button>
 <div><button id="share" type="button">Share to TikTok</button>
 <button class="alt" id="hold" type="button">Press &amp; hold to save</button>
-<button class="alt" id="reel" type="button">Share to Instagram (reel)</button></div>
+<button class="alt" id="reel" type="button">Share to Instagram (reel)</button> <span id="reellen" class="hint"></span></div>
 <button class="alt" id="all" type="button">Download ticked cards</button>
 </div>
 <div id="cards" aria-live="polite"></div>
@@ -83,9 +87,10 @@ function wrap(ctx,t,w){const o=[];t.split('\n').forEach(p=>{let l='';p.split(/\s
 function fit(ctx,t,font,w,h,max,min,lh){let s=max;for(;s>min;s-=2){ctx.font=font(s);if(wrap(ctx,t,w).length*s*lh<=h)break}ctx.font=font(s);return{s,lines:wrap(ctx,t,w)}}
 function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*.42:r;ctx[i?'lineTo':'moveTo'](cx+Math.cos(a)*d,cy+Math.sin(a)*d)}ctx.closePath()}
 function stars(ctx,cx,cy,r,rating,col){const gap=r*2.5,x0=cx-gap*2;for(let i=0;i<5;i++){const x=x0+i*gap,f=Math.max(0,Math.min(1,rating-i));ctx.lineWidth=4;ctx.strokeStyle=col;star(ctx,x,cy,r);ctx.stroke();if(f>0){ctx.save();ctx.beginPath();ctx.rect(x-r,cy-r,r*2*f,r*2);ctx.clip();star(ctx,x,cy,r);ctx.fillStyle=col;ctx.fill();ctx.restore()}}}
+let handleOv=null;
 function frame(ctx,ink,i,n,bg,ac){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
 ctx.fillStyle=ac;ctx.beginPath();ctx.moveTo(96,0);ctx.lineTo(180,0);ctx.lineTo(180,210);ctx.lineTo(138,168);ctx.lineTo(96,210);ctx.closePath();ctx.fill();
-ctx.fillStyle=ink;ctx.globalAlpha=.7;ctx.textBaseline='alphabetic';ctx.font=`italic 500 30px ${SERIF}`;ctx.textAlign='left';ctx.fillText($('handle').value,120,1290);ctx.textAlign='right';ctx.fillText(`${i+1} / ${n}`,W-120,1290);ctx.globalAlpha=1}
+ctx.fillStyle=ink;ctx.globalAlpha=.7;ctx.textBaseline='alphabetic';ctx.font=`italic 500 30px ${SERIF}`;ctx.textAlign='left';ctx.fillText(handleOv||$('handle').value,120,1290);ctx.textAlign='right';ctx.fillText(`${i+1} / ${n}`,W-120,1290);ctx.globalAlpha=1}
 function head(ctx,label,txt,ac){ctx.textAlign='left';ctx.fillStyle=txt;ctx.globalAlpha=1;ctx.font=`700 56px ${SERIF}`;ctx.fillText(label,230,128);stars(ctx,828,108,22,+$('rating').value||0,ac)}
 function draw(cv,card,i,n){const ctx=cv.getContext('2d'),o=opts[i]||{},bgc=o.bg||$('bg').value,ac=o.ac||$('ac').value,ink=inkFor(bgc),txt=o.color||ink,k=o.scale||1;frame(ctx,ink,i,n,bgc,ac);ctx.textAlign='left';
 if(card.type==='cover'){let bx=280,by=150,bw=520,bh=780;
@@ -115,7 +120,7 @@ $('quotes').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const
 function slug(){return($('title').value||'book').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function save(cv,n){cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${slug()}-${n}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})}
 function render(){const box=$('cards'),list=cards();box.innerHTML='';list.forEach((card,i)=>{const d=document.createElement('div');d.className='c';const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.setAttribute('role','img');cv.setAttribute('aria-label',`Card ${i+1}`);draw(cv,card,i,list.length);const b=document.createElement('button');b.className='alt';b.textContent=`Download card ${i+1}`;b.onclick=()=>save(cv,i+1);
-const lb=document.createElement('label');lb.style.cssText='display:flex;gap:6px;align-items:center;margin:8px 0 0;font-weight:500';const ck=document.createElement('input');ck.type='checkbox';ck.className='pick';ck.style.width='auto';ck.checked=sel[i]!==false;ck.onchange=()=>{sel[i]=ck.checked};lb.append(ck,`Include card ${i+1}`);
+const lb=document.createElement('label');lb.style.cssText='display:flex;gap:6px;align-items:center;margin:8px 0 0;font-weight:500';const ck=document.createElement('input');ck.type='checkbox';ck.className='pick';ck.style.width='auto';ck.checked=sel[i]!==false;ck.onchange=()=>{sel[i]=ck.checked;reelLen()};lb.append(ck,`Include card ${i+1}`);
 const o=opts[i]||(opts[i]={scale:1,color:null});
 const ct=document.createElement('div');ct.style.cssText='display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px';
 const sz=document.createElement('input');sz.type='range';sz.min=50;sz.max=160;sz.step=5;sz.value=Math.round(o.scale*100);sz.style.cssText='flex:1;min-width:0;width:auto;padding:0';sz.setAttribute('aria-label',`Card ${i+1} text size`);
@@ -127,8 +132,12 @@ const[bw,bc]=mk('Background',o.bg||$('bg').value,'bg'),[aw,ac2]=mk('Accent',o.ac
 rs.onclick=()=>{o.scale=1;o.color=o.bg=o.ac=null;sz.value=100;co.value=eff();bc.value=$('bg').value;ac2.value=$('ac').value;redraw()};
 ct.append('Size',sz,co,rs);
 const ct2=document.createElement('div');ct2.style.cssText='display:flex;gap:12px;align-items:center;margin-top:6px';ct2.append(bw,aw);
-d.append(cv,lb,ct,ct2,b);box.append(d)});
-mkFiles();gen()}
+const ct3=document.createElement('label');ct3.style.cssText='display:flex;gap:8px;align-items:center;margin:6px 0 0;font-size:12px;font-weight:500';
+const sc=document.createElement('input');sc.type='number';sc.min=1;sc.max=60;sc.step=.5;sc.value=o.secs??defSecs(card.type);sc.style.cssText='width:70px;padding:3px 6px';sc.setAttribute('aria-label',`Card ${i+1} reel seconds`);
+sc.oninput=()=>{o.secs=sc.value===''?null:+sc.value;reelLen()};ct3.append('Reel seconds',sc);
+rs.onclick=(f=>()=>{f();o.secs=null;sc.value=defSecs(card.type);reelLen()})(rs.onclick);
+d.append(cv,lb,ct,ct2,ct3,b);box.append(d)});
+mkFiles();gen();reelLen()}
 let filesP=Promise.resolve([]),sel=[],opts=[];
 const inkFor=b=>lum(b)>.5?'#1d1d1b':'#f5f2ea';
 function mkFiles(){const cvs=[...$('cards').querySelectorAll('canvas')];filesP=Promise.all(cvs.map((cv,i)=>new Promise(r=>cv.toBlob(bl=>r(new File([bl],`${slug()}-${i+1}.png`,{type:'image/png'})))))).catch(()=>[])}
@@ -148,13 +157,17 @@ $('pbtn').onclick=async()=>{try{for(const it of await navigator.clipboard.read()
 function getTropes(){return[...document.querySelectorAll('.tp:checked')].map(c=>c.value).concat($('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))}
 function gen(){const r=+$('rating').value||0,tr=getTropes(),t=$('ttl'),c=$('cap');
 const bt=$('title').value.trim(),ba=$('author').value.trim(),nm=bt&&ba?`${bt} by ${ba}`:bt||ba;
-if(!t.dataset.dirty)t.value=nm?nm+($('rating').value!==''?`: ${r} ${r===1?'star':'stars'}`:''):'';
+const l1=nm?nm+($('rating').value!==''?`: ${r} ${r===1?'star':'stars'}`:''):'';
+if(!t.dataset.dirty)t.value=l1;
+const g=$('igcap');if(!g.dataset.dirty){const tx=[l1,tr.length?'Tropes: '+tr.join(', '):''].filter(Boolean).join('\n'),hs=$('tags').value.trim();g.value=tx&&hs?tx+'\n\n\n'+hs:tx||hs}
 if(!c.dataset.dirty)c.value=`${tr.length?'Tropes: '+tr.join(', ')+'\n':''}${$('tags').value}`}
 $('cap').addEventListener('input',()=>{$('cap').dataset.dirty='1'});
 $('ttl').addEventListener('input',()=>{$('ttl').dataset.dirty='1'});
-$('regen').onclick=()=>{delete $('cap').dataset.dirty;delete $('ttl').dataset.dirty;gen()};
+$('igcap').addEventListener('input',()=>{$('igcap').dataset.dirty='1'});
+$('copyig').onclick=()=>cp($('copyig'),$('igcap'),'Copy Instagram caption');
+$('regen').onclick=()=>{delete $('cap').dataset.dirty;delete $('ttl').dataset.dirty;delete $('igcap').dataset.dirty;gen()};
 const cp=async(btn,el,label)=>{try{await navigator.clipboard.writeText(el.value)}catch(e){el.select();document.execCommand('copy')}btn.textContent='Copied!';setTimeout(()=>btn.textContent=label,1500)};
-$('copy').onclick=()=>cp($('copy'),$('cap'),'Copy caption');
+$('copy').onclick=()=>cp($('copy'),$('cap'),'Copy TikTok caption');
 $('ctitle').onclick=()=>cp($('ctitle'),$('ttl'),'Copy title');
 $('hold').onclick=()=>{const ids=picked();if(!ids.length){alert('Tick at least one card first.');return}
 const cvs=[...document.querySelectorAll('#cards canvas')],hb=$('holdbox');hb.innerHTML='';
@@ -163,19 +176,23 @@ $('holdwrap').hidden=false;$('holdwrap').scrollIntoView({behavior:'smooth'})};
 $('holdclose').onclick=()=>{$('holdwrap').hidden=true};
 $('auto').onclick=auto;
 let reelFile=null;
+function defSecs(t){return t==='cover'?2:t==='review'?10:3}
+function reelLen(){const l=cards(),ids=picked(),tot=ids.reduce((a,i)=>{const v=(opts[i]||{}).secs;return a+(l[i]?(v>0?v:defSecs(l[i].type)):0)},0);$('reellen').textContent=ids.length?`Reel length: ${tot}s`:''}
 async function makeReel(){
 const ids=picked();if(!ids.length){alert('Tick at least one card first.');return}
 const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
 if(!mime){alert('This browser can\u2019t make videos. Try Safari on an iPhone or Chrome on a computer.');return}
-const list=cards(),cvs=[...document.querySelectorAll('#cards canvas')],secs=t=>t==='cover'?2:t==='review'?10:3;
+const list=cards(),igs={};handleOv=$('handleig').value;
+try{ids.forEach(i=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c,list[i],i,list.length);igs[i]=c})}finally{handleOv=null}
+const secs=(t,i)=>{const v=(opts[i]||{}).secs;return v>0?v:defSecs(t)};
 const rc=document.createElement('canvas');rc.width=1080;rc.height=1920;const x=rc.getContext('2d');
-const frame=i=>{const o=opts[i]||{};x.fillStyle=o.bg||$('bg').value;x.fillRect(0,0,1080,1920);x.drawImage(cvs[i],0,285)};
+const frame=i=>{const o=opts[i]||{};x.fillStyle=o.bg||$('bg').value;x.fillRect(0,0,1080,1920);x.drawImage(igs[i],0,285)};
 const rec=new MediaRecorder(rc.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6}),chunks=[];
 rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
 const stopped=new Promise(r=>rec.onstop=r),btn=$('reel'),label=btn.textContent;btn.disabled=true;
-const total=ids.reduce((a,i)=>a+secs(list[i].type),0);let done=0;
+const total=ids.reduce((a,i)=>a+secs(list[i].type,i),0);let done=0;
 try{frame(ids[0]);rec.start();
-for(const i of ids){const d=secs(list[i].type)*1000,t0=performance.now();frame(i);
+for(const i of ids){const d=secs(list[i].type,i)*1000,t0=performance.now();frame(i);
 while(performance.now()-t0<d){await new Promise(r=>setTimeout(r,100));frame(i);btn.textContent=`Making reel\u2026 ${Math.min(99,Math.round((done*1000+performance.now()-t0)/(total*10)))}%`}
 done+=d/1000}
 rec.stop();await stopped;
@@ -190,6 +207,6 @@ $('reeldl').onclick=()=>{if(!reelFile)return;const a=document.createElement('a')
 $('reelclose').onclick=()=>{$('reelwrap').hidden=true;$('reelvid').pause()};
 
 $('all').onclick=()=>picked().forEach((i,k)=>setTimeout(()=>save($('cards').querySelectorAll('canvas')[i],i+1),k*400));
-document.querySelectorAll('input:not(#file):not(#ttl),textarea:not(#cap)').forEach(e=>e.addEventListener('input',render));
+document.querySelectorAll('input:not(#file):not(#ttl),textarea:not(#cap):not(#igcap)').forEach(e=>e.addEventListener('input',render));
 Promise.all(['700 40px Fraunces','500 40px Fraunces','italic 500 40px Fraunces'].map(f=>document.fonts.load(f).catch(()=>0))).then(render);render();
 </script></body></html>
