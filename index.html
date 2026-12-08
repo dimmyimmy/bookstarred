@@ -22,16 +22,19 @@ button.alt{background:transparent;color:var(--fg)}
 .c{width:230px}
 .c canvas{width:100%;display:block;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25)}
 .c button{margin:6px 0 0;padding:5px 10px;font-size:12px}
+.chip{display:inline-flex;gap:6px;align-items:center;margin:0 6px 6px 0;padding:5px 11px;border:1px solid var(--line);border-radius:999px;font-weight:500;font-size:13px;cursor:pointer}.chip input{width:auto;margin:0}.chip:has(input:checked){background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#chips{display:flex;flex-wrap:wrap}
 :focus-visible{outline:3px solid #4a7dff;outline-offset:2px}
 </style></head>
 <body><div class="wrap">
 <div>
 <h1>Book card maker</h1>
 <p class="hint">Fill in, check the previews, download PNGs (1080×1350) and upload them to TikTok as a photo carousel.</p>
-<label for="title">Book title</label><input id="title" value="">
-<label for="author">Author</label><input id="author" value="">
+<label for="title">Book title</label><input id="title" placeholder="e.g. Book title">
+<label for="author">Author</label><input id="author" placeholder="e.g. Author name">
+<label style="display:flex;gap:8px;align-items:center"><input id="ark" type="checkbox" style="width:auto"> ARC?</label>
 <div class="row">
-<div><label for="rating">Star rating (0–5, halves ok)</label><input id="rating" type="number" min="0" max="5" step="0.5" value="4.5"></div>
+<div><label for="rating">Star rating (0–5, halves ok)</label><input id="rating" type="number" min="0" max="5" step="0.5" placeholder="e.g. 4.5"></div>
 <div><label for="handle">Your handle</label><input id="handle" value="@bookstarred"></div>
 </div>
 <label for="file">Book cover image (choose a file, or copy an image and press Ctrl/Cmd+V)</label><input id="file" type="file" accept="image/*">
@@ -42,23 +45,30 @@ button.alt{background:transparent;color:var(--fg)}
 <div><label for="bg">Background</label><input id="bg" type="color" value="#1d1a2e"></div>
 <div><label for="ac">Accent</label><input id="ac" type="color" value="#f2a65a"></div>
 </div>
-<label for="tropes">Tropes (one per line, or separate with commas)</label>
-<textarea id="tropes" style="min-height:80px">enemies to lovers, friends to lovers, strangers to lovers, grumpy / sunshine, forced proximity, slow burn, found family, gay-awakening, bi-awakening, fake dating, single dad, dark romance</textarea>
+<label>Tropes (tick all that apply)</label>
+<div id="chips"><label class="chip"><input type="checkbox" class="tp" value="enemies to lovers"> enemies to lovers</label><label class="chip"><input type="checkbox" class="tp" value="friends to lovers"> friends to lovers</label><label class="chip"><input type="checkbox" class="tp" value="strangers to lovers"> strangers to lovers</label><label class="chip"><input type="checkbox" class="tp" value="grumpy / sunshine"> grumpy / sunshine</label><label class="chip"><input type="checkbox" class="tp" value="forced proximity"> forced proximity</label><label class="chip"><input type="checkbox" class="tp" value="slow burn"> slow burn</label><label class="chip"><input type="checkbox" class="tp" value="found family"> found family</label><label class="chip"><input type="checkbox" class="tp" value="gay-awakening"> gay-awakening</label><label class="chip"><input type="checkbox" class="tp" value="bi-awakening"> bi-awakening</label></div>
+<label for="tropes">Other tropes (optional; one per line, or separate with commas)</label>
+<textarea id="tropes" style="min-height:80px" placeholder="e.g. enemies to lovers, slow burn"></textarea>
 <label for="review">Your review (blank line = new card)</label>
-<textarea id="review">Review
-Start a new paragraph after a blank line and it becomes the next card.</textarea>
+<textarea id="review" placeholder="Your review. Leave a blank line to start a new card."></textarea>
 <label for="quotes">Quotes (one per line, add " — p. 42" to credit a page)</label>
-<textarea id="quotes">Put a favourite quote here — p. 42</textarea>
+<textarea id="quotes" placeholder="One quote per line, e.g. A favourite quote — p. 42"></textarea>
 <label for="ttl">Post title (fills in automatically; edit it if you like)</label><input id="ttl">
 <button class="alt" id="ctitle" type="button">Copy title</button>
-<label for="tags">Hashtags</label><input id="tags" value="#mmromance #mmromancebooks #mmromancereads #bookrecs #romancebookrecs #BookTok #fyp">
+<label for="tags">Hashtags</label><input id="tags" value="#mmromance #mmromancebooks #mmromancereads #bookrecs #BookTok">
 <label for="cap">Caption (fills in automatically; edit it if you like)</label><textarea id="cap" style="min-height:130px"></textarea>
 <button class="alt" id="copy" type="button">Copy caption</button><button class="alt" id="regen" type="button">Regenerate title &amp; caption</button>
 <div><button id="share" type="button">Share to TikTok</button>
-<button class="alt" id="hold" type="button">Press &amp; hold to save</button></div>
+<button class="alt" id="hold" type="button">Press &amp; hold to save</button>
+<button class="alt" id="reel" type="button">Share to Instagram (reel)</button></div>
 <button class="alt" id="all" type="button">Download ticked cards</button>
 </div>
 <div id="cards" aria-live="polite"></div>
+<div id="reelwrap" hidden style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px">
+<h2 style="font:600 18px Fraunces,Georgia,serif;margin:0 0 4px">Your reel</h2>
+<p class="hint">Tap <b>Share reel</b> and choose Instagram. If sharing isn't available, download it and add it to Instagram from your photos.</p>
+<video id="reelvid" controls playsinline style="width:100%;max-width:300px;display:block;border-radius:4px;background:#000"></video>
+<button id="reelshare" type="button">Share reel</button><button class="alt" id="reeldl" type="button">Download reel</button><button class="alt" id="reelclose" type="button">Close</button></div>
 <div id="holdwrap" hidden style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px">
 <h2 style="font:600 18px Fraunces,Georgia,serif;margin:0 0 4px">Save your cards</h2>
 <p class="hint">Press and hold a picture, then tap <b>Save to Photos</b> (or <b>Add to Photos</b>). Do this for each card, then add them to TikTok in order.</p>
@@ -82,6 +92,7 @@ if(card.type==='cover'){let bx=280,by=150,bw=520,bh=780;
 if(cover){const s=Math.min(bw/cover.width,bh/cover.height);bw=cover.width*s;bh=cover.height*s;bx=(W-bw)/2}
 ctx.fillStyle=ac;ctx.fillRect(bx+26,by+26,bw,bh);
 if(cover)ctx.drawImage(cover,bx,by,bw,bh);else{ctx.fillStyle=ink;ctx.globalAlpha=.15;ctx.fillRect(bx,by,bw,bh);ctx.globalAlpha=.7;ctx.textAlign='center';ctx.font=`500 36px ${SERIF}`;ctx.fillText('Add a cover image',W/2,by+bh/2);ctx.globalAlpha=1}
+if($('ark').checked){ctx.save();ctx.translate(bx+bw-6,by+36);ctx.rotate(.21);const R=104,r2=92;ctx.beginPath();for(let q=0;q<32;q++){const a=q*Math.PI/16,d=q%2?r2:R;ctx[q?'lineTo':'moveTo'](Math.cos(a)*d,Math.sin(a)*d)}ctx.closePath();ctx.fillStyle='#f5f2ea';ctx.fill();ctx.lineWidth=6;ctx.strokeStyle=bgc;ctx.stroke();ctx.beginPath();ctx.arc(0,0,76,0,7);ctx.lineWidth=3;ctx.strokeStyle=ac;ctx.stroke();ctx.fillStyle='#1d1d1b';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 54px ${SERIF}`;ctx.fillText('ARC',0,-12);ctx.font=`italic 600 32px ${SERIF}`;ctx.fillText('Review',0,32);ctx.restore()}
 stars(ctx,W/2,by+bh+90,40,+$('rating').value||0,ac);
 ctx.textAlign='center';ctx.fillStyle=txt;const tf=s=>`700 ${s}px ${SERIF}`;let t=fit(ctx,$('title').value,tf,860,130,60,34,1.1);if(k!==1){const s=Math.round(t.s*k);ctx.font=tf(s);t={s,lines:wrap(ctx,$('title').value,860)}}
 t.lines.slice(0,3).forEach((l,k)=>ctx.fillText(l,W/2,by+bh+190+k*t.s*1.1));
@@ -98,7 +109,7 @@ const top=card.type==='quote'?470:320,bot=card.src?1120:1170;
 ctx.fillStyle=txt;const bf=s=>`${card.type==='quote'?'italic 500':'500'} ${s}px ${SERIF}`;let t=fit(ctx,card.text,bf,840,bot-top,card.type==='quote'?66:62,30,1.38);if(k!==1){const s=Math.round(t.s*k);ctx.font=bf(s);t={s,lines:wrap(ctx,card.text,840)}}
 t.lines.forEach((l,k)=>ctx.fillText(l,120,top+t.s+k*t.s*1.38));
 if(card.src){ctx.fillStyle=ac;ctx.font=`700 36px ${SERIF}`;ctx.fillText(card.src,120,1190)}}
-function cards(){const c=[{type:'cover'}];const tr=$('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(tr.length)c.push({type:'tropes',items:tr});
+function cards(){const c=[{type:'cover'}];const tr=getTropes();if(tr.length)c.push({type:'tropes',items:tr});
 $('review').value.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).forEach(t=>c.push({type:'review',text:t}));
 $('quotes').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(l=>{const k=l.lastIndexOf(' \u2014 ');c.push(k>0?{type:'quote',text:l.slice(0,k),src:l.slice(k+3)}:{type:'quote',text:l})});return c}
 function slug(){return($('title').value||'book').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
@@ -134,8 +145,10 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image
 document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();const im=new Image();im.onload=()=>{cover=im;auto()};im.src=URL.createObjectURL(it.getAsFile())});
 $('pbox').addEventListener('input',()=>{$('pbox').innerHTML=''});
 $('pbtn').onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(x=>x.startsWith('image/'));if(t){const im=new Image();im.onload=()=>{cover=im;auto()};im.src=URL.createObjectURL(await it.getType(t));return}}alert('No image found on the clipboard. Copy the cover image first.')}catch(e){alert('Your browser blocked clipboard access. Click the dashed box and paste into it instead, or use Choose file.')}};
-function gen(){const r=+$('rating').value||0,tr=$('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean),t=$('ttl'),c=$('cap');
-if(!t.dataset.dirty)t.value=`${$('title').value} by ${$('author').value}: ${r} ${r===1?'star':'stars'}`;
+function getTropes(){return[...document.querySelectorAll('.tp:checked')].map(c=>c.value).concat($('tropes').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean))}
+function gen(){const r=+$('rating').value||0,tr=getTropes(),t=$('ttl'),c=$('cap');
+const bt=$('title').value.trim(),ba=$('author').value.trim(),nm=bt&&ba?`${bt} by ${ba}`:bt||ba;
+if(!t.dataset.dirty)t.value=nm?nm+($('rating').value!==''?`: ${r} ${r===1?'star':'stars'}`:''):'';
 if(!c.dataset.dirty)c.value=`${tr.length?'Tropes: '+tr.join(', ')+'\n':''}${$('tags').value}`}
 $('cap').addEventListener('input',()=>{$('cap').dataset.dirty='1'});
 $('ttl').addEventListener('input',()=>{$('ttl').dataset.dirty='1'});
@@ -149,6 +162,33 @@ ids.forEach(i=>{const im=new Image();im.src=cvs[i].toDataURL('image/png');im.alt
 $('holdwrap').hidden=false;$('holdwrap').scrollIntoView({behavior:'smooth'})};
 $('holdclose').onclick=()=>{$('holdwrap').hidden=true};
 $('auto').onclick=auto;
+let reelFile=null;
+async function makeReel(){
+const ids=picked();if(!ids.length){alert('Tick at least one card first.');return}
+const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+if(!mime){alert('This browser can\u2019t make videos. Try Safari on an iPhone or Chrome on a computer.');return}
+const list=cards(),cvs=[...document.querySelectorAll('#cards canvas')],secs=t=>t==='cover'?2:t==='review'?10:3;
+const rc=document.createElement('canvas');rc.width=1080;rc.height=1920;const x=rc.getContext('2d');
+const frame=i=>{const o=opts[i]||{};x.fillStyle=o.bg||$('bg').value;x.fillRect(0,0,1080,1920);x.drawImage(cvs[i],0,285)};
+const rec=new MediaRecorder(rc.captureStream(30),{mimeType:mime,videoBitsPerSecond:6e6}),chunks=[];
+rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+const stopped=new Promise(r=>rec.onstop=r),btn=$('reel'),label=btn.textContent;btn.disabled=true;
+const total=ids.reduce((a,i)=>a+secs(list[i].type),0);let done=0;
+try{frame(ids[0]);rec.start();
+for(const i of ids){const d=secs(list[i].type)*1000,t0=performance.now();frame(i);
+while(performance.now()-t0<d){await new Promise(r=>setTimeout(r,100));frame(i);btn.textContent=`Making reel\u2026 ${Math.min(99,Math.round((done*1000+performance.now()-t0)/(total*10)))}%`}
+done+=d/1000}
+rec.stop();await stopped;
+const type=mime.split(';')[0],ext=type==='video/mp4'?'mp4':'webm';
+reelFile=new File([new Blob(chunks,{type})],`${slug()}-reel.${ext}`,{type});
+$('reelvid').src=URL.createObjectURL(reelFile);$('reelwrap').hidden=false;$('reelwrap').scrollIntoView({behavior:'smooth'})}
+catch(e){alert('Sorry, the reel couldn\u2019t be made in this browser.')}
+btn.disabled=false;btn.textContent=label}
+$('reel').onclick=makeReel;
+$('reelshare').onclick=async()=>{if(!reelFile)return;if(navigator.canShare&&navigator.canShare({files:[reelFile]})){try{await navigator.share({files:[reelFile]})}catch(e){if(e.name!=='AbortError')alert('Sharing was blocked. Use Download reel, then add it to Instagram from your photos.')}}else alert('This browser can\u2019t share videos from a page. Use Download reel, then add it to Instagram from your photos.')};
+$('reeldl').onclick=()=>{if(!reelFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(reelFile);a.download=reelFile.name;a.click()};
+$('reelclose').onclick=()=>{$('reelwrap').hidden=true;$('reelvid').pause()};
+
 $('all').onclick=()=>picked().forEach((i,k)=>setTimeout(()=>save($('cards').querySelectorAll('canvas')[i],i+1),k*400));
 document.querySelectorAll('input:not(#file):not(#ttl),textarea:not(#cap)').forEach(e=>e.addEventListener('input',render));
 Promise.all(['700 40px Fraunces','500 40px Fraunces','italic 500 40px Fraunces'].map(f=>document.fonts.load(f).catch(()=>0))).then(render);render();
